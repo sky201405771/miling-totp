@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 仅用于「手机 ↔ 手表同一 Wi-Fi 局域网同步」：应用不访问任何互联网服务 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"
-        android:usesCleartextTraffic="false"
+        android:usesCleartextTraffic="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -31,5 +36,5 @@
         </provider>
     </application>
 
-    <!-- 本应用完全离线：不申请任何权限（包括网络权限）。 -->
+    <!-- 网络权限只用于同一局域网内的手机→手表同步（本地 HTTP + UDP 发现），不连接互联网。 -->
 </manifest>

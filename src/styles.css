@@ -3958,3 +3958,39 @@ kbd {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+
+/* 手机端 · 局域网发现到的手表列表 */
+.watch-found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.watch-found__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.watch-found__item:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.watch-found__item.is-active {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}

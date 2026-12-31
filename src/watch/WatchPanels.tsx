@@ -6,11 +6,15 @@ import {
   createPairingCode,
   decryptSyncPayload,
   formatPairingCode,
+  formatWatchAddress,
   mergeSyncedTokens,
 } from '../lib/watchSync';
 import {
-  readVaultFromPhone,
+  pollWatchInbox,
+  startWatchSyncServer,
+  stopWatchSyncServer,
   watchSyncAvailable,
+  type WatchServerInfo,
 } from '../lib/watchSyncNative';
 
 function messageOf(error: unknown, fallback: string): string {
@@ -110,7 +114,7 @@ export function WatchSettings({
           </span>
           <span className="watch-row__text">
             <strong>从手机同步</strong>
-            <em>用 8 位配对码加密传输</em>
+            <em>同一 Wi-Fi · 配对码加密</em>
           </span>
           <ChevronRight size={13} className="watch-row__chev" aria-hidden="true" />
         </button>
@@ -138,7 +142,7 @@ export function WatchSettings({
         )}
 
         <p className="watch-about">
-          密令 1.1.0 · 作者 sky小羲
+          密令 1.2.0 · 作者 sky小羲
           <br />
           令牌只保存在这块手表上，不联网、不上传。
         </p>
@@ -154,53 +158,106 @@ interface WatchSyncProps {
   onDone: () => void;
 }
 
+type WatchSyncStatus = 'starting' | 'waiting' | 'ok' | 'error';
+
 export function WatchSync({ tokens, onBack, onApplyTokens, onDone }: WatchSyncProps) {
   const [code] = useState(() => createPairingCode());
   const [availability, setAvailability] = useState<'checking' | 'ready' | 'unavailable'>('checking');
-  const [busy, setBusy] = useState(false);
+  const [server, setServer] = useState<WatchServerInfo | null>(null);
+  const [status, setStatus] = useState<WatchSyncStatus>('starting');
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const tokensRef = useRef(tokens);
+  const onApplyRef = useRef(onApplyTokens);
+
+  useEffect(() => {
+    tokensRef.current = tokens;
+    onApplyRef.current = onApplyTokens;
+  }, [tokens, onApplyTokens]);
 
   useEffect(() => {
     let cancelled = false;
-    void watchSyncAvailable().then((ok) => {
-      if (!cancelled) setAvailability(ok ? 'ready' : 'unavailable');
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  async function handleReceive(): Promise<void> {
-    if (busy) return;
-    setBusy(true);
+    let timer: number | undefined;
+    setServer(null);
     setMessage(null);
-    try {
-      const { payload } = await readVaultFromPhone();
-      if (!payload) {
-        setMessage({ kind: 'error', text: '还没有收到手机数据，请先在手机上发送，再轻点接收。' });
+    setStatus('starting');
+
+    async function tick(): Promise<void> {
+      if (cancelled) return;
+      let payload: string | null = null;
+      try {
+        const inbox = await pollWatchInbox();
+        payload = inbox.payload;
+      } catch {
+        payload = null;
+      }
+      if (cancelled) return;
+      if (payload) {
+        try {
+          const incoming = await decryptSyncPayload(payload, code);
+          const merged = mergeSyncedTokens(tokensRef.current, incoming);
+          if (merged.added > 0 || merged.updated > 0) {
+            await onApplyRef.current(merged.tokens);
+            tokensRef.current = merged.tokens;
+          }
+          if (cancelled) return;
+          setStatus('ok');
+          setMessage({
+            kind: 'ok',
+            text: `已接收：新增 ${merged.added} 个，更新 ${merged.updated} 个`,
+          });
+          return;
+        } catch (error) {
+          if (cancelled) return;
+          setStatus('waiting');
+          setMessage({ kind: 'error', text: messageOf(error, '接收失败，请重试') });
+        }
+      }
+      if (!cancelled) timer = window.setTimeout(() => void tick(), 700);
+    }
+
+    void (async () => {
+      const ok = await watchSyncAvailable();
+      if (cancelled) return;
+      if (!ok) {
+        setAvailability('unavailable');
+        setStatus('error');
         return;
       }
-      const incoming = await decryptSyncPayload(payload, code);
-      const merged = mergeSyncedTokens(tokens, incoming);
-      if (merged.added > 0 || merged.updated > 0) {
-        await onApplyTokens(merged.tokens);
+      setAvailability('ready');
+      try {
+        const info = await startWatchSyncServer();
+        if (cancelled) {
+          void stopWatchSyncServer();
+          return;
+        }
+        setServer(info);
+        setStatus('waiting');
+        timer = window.setTimeout(() => void tick(), 100);
+      } catch (error) {
+        if (cancelled) return;
+        setStatus('error');
+        setMessage({ kind: 'error', text: messageOf(error, '无法启动本地同步服务，请重试') });
       }
-      setMessage({
-        kind: 'ok',
-        text: `已接收：新增 ${merged.added} 个，更新 ${merged.updated} 个`,
-      });
-    } catch (error) {
-      setMessage({ kind: 'error', text: messageOf(error, '接收失败，请重试') });
-    } finally {
-      setBusy(false);
-    }
-  }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+      void stopWatchSyncServer();
+    };
+  }, [code, attempt]);
+
+  const address =
+    server && server.addresses.length > 0
+      ? formatWatchAddress(server.addresses[0], server.port)
+      : null;
 
   const unsupportedNote =
     availability === 'unavailable'
       ? Capacitor.isNativePlatform()
-        ? '未检测到 Google Play 服务，无法与手机同步。请改用添加令牌。'
-        : '浏览器预览不支持手表同步，请在 Android 手表应用中使用。'
+        ? '未检测到可用网络，请先把手表连接到与手机相同的 Wi-Fi 后重试。'
+        : '浏览器预览不支持局域网同步，请在 Android 手表应用中使用。'
       : null;
 
   return (
@@ -218,7 +275,17 @@ export function WatchSync({ tokens, onBack, onApplyTokens, onDone }: WatchSyncPr
         <div className="watch-sync__code" aria-label={`配对码 ${formatPairingCode(code)}`}>
           {formatPairingCode(code)}
         </div>
-        <p className="watch-sync__note">保持此页开启，手机上点击发送后再接收。</p>
+        {address && (
+          <p className="watch-sync__addr" aria-label={`手表地址 ${address}`}>
+            同一 Wi-Fi · {address}
+          </p>
+        )}
+        {server && !address && (
+          <p className="watch-error watch-error--soft" role="status">
+            手表尚未连接 Wi-Fi，请先连接到与手机相同的网络。
+          </p>
+        )}
+        <p className="watch-sync__note">保持此页开启，手机发送后这里会自动接收并合并。</p>
 
         {unsupportedNote && (
           <p className="watch-error watch-error--soft" role="status">
@@ -226,15 +293,19 @@ export function WatchSync({ tokens, onBack, onApplyTokens, onDone }: WatchSyncPr
           </p>
         )}
 
-        <button
-          type="button"
-          className="watch-btn watch-btn--primary"
-          onClick={() => void handleReceive()}
-          disabled={busy || availability !== 'ready'}
-        >
-          <RefreshCw size={13} aria-hidden="true" />
-          {busy ? '接收中…' : '接收手机数据'}
-        </button>
+        {availability === 'ready' && status === 'waiting' && !message && (
+          <p className="watch-sync__status" role="status">
+            <span className="watch-spinner" aria-hidden="true" />
+            等待手机发送…
+          </p>
+        )}
+
+        {availability === 'ready' && status === 'starting' && (
+          <p className="watch-sync__status" role="status">
+            <span className="watch-spinner" aria-hidden="true" />
+            正在启动本地接收服务…
+          </p>
+        )}
 
         {message && (
           <p
@@ -243,6 +314,17 @@ export function WatchSync({ tokens, onBack, onApplyTokens, onDone }: WatchSyncPr
           >
             {message.text}
           </p>
+        )}
+
+        {message?.kind === 'error' && availability === 'ready' && !server && (
+          <button
+            type="button"
+            className="watch-btn watch-btn--primary"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            <RefreshCw size={13} aria-hidden="true" />
+            重试
+          </button>
         )}
 
         {message?.kind === 'ok' && (

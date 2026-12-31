@@ -797,10 +797,31 @@
   text-shadow: 0 0 calc(var(--u) * 4) rgba(100, 231, 188, 0.25);
 }
 
+.watch-sync__addr {
+  padding: calc(var(--u) * 1) calc(var(--u) * 3);
+  border-radius: 999px;
+  background: rgba(100, 231, 188, 0.09);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: calc(var(--u) * 3.2);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
 .watch-sync__note {
-  font-size: calc(var(--u) * 3.5);
+  font-size: calc(var(--u) * 3.4);
   line-height: 1.45;
   color: var(--text-3);
+}
+
+.watch-sync__status {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.4);
+  font-size: calc(var(--u) * 3.6);
+  line-height: 1.4;
+  color: var(--text-2);
 }
 
 .watch-sync .watch-btn {

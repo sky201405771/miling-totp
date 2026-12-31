@@ -1,7 +1,7 @@
 {
   "name": "miling-totp",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "密令 - 离线 TOTP 两步验证器（Android / Windows / PWA）",
   "author": "sky小羲",
   "license": "MIT",

@@ -3,14 +3,16 @@ import { generateId, type Token } from './types';
 import { base64ToBytes, bytesToBase64, hasWebCrypto } from './vault';
 
 /**
- * 手机 → 手表 的一次性加密同步。
- * 手表显示 8 位配对码，手机用配对码派生密钥加密令牌后经 Wear OS Data Layer 发送；
- * 手表用同一配对码解密。Google 的设备通道里只经过密文。
+ * 手机 → 手表 的一次性加密同步（同一 Wi-Fi 局域网，不依赖 Google Play 服务）。
+ * 手表显示 8 位配对码并开启本地接收服务，手机用配对码派生密钥加密令牌后
+ * 通过局域网 HTTP 发送给手表；手表用同一配对码解密。网络中只经过密文。
  */
 
 export const SYNC_PAYLOAD_VERSION = 1;
 export const SYNC_KDF_ITERATIONS = 120_000;
 export const SYNC_CODE_LENGTH = 8;
+/** 手表端本地接收服务的默认端口（端口被占用时会顺延，实际端口以手表页面显示为准）。 */
+export const WATCH_SYNC_DEFAULT_PORT = 47820;
 const SYNC_SALT = 'miling-watch-sync-v1';
 const SYNC_AAD = 'miling-watch-sync-v1';
 
@@ -64,6 +66,39 @@ export function formatPairingCode(input: string): string {
   const digits = normalizePairingCode(input);
   if (digits.length <= 4) return digits;
   return `${digits.slice(0, 4)} ${digits.slice(4)}`;
+}
+
+export interface WatchAddress {
+  host: string;
+  port: number;
+}
+
+function isIpv4(host: string): boolean {
+  const parts = host.split('.');
+  if (parts.length !== 4) return false;
+  return parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) >= 0 && Number(part) <= 255);
+}
+
+/**
+ * 解析手表地址：支持 "192.168.1.23"、"192.168.1.23:47820"、"http://192.168.1.23:47820/"。
+ * 只接受局域网 IPv4 地址（不接受域名或其他协议），未写端口时使用默认端口。
+ */
+export function parseWatchAddress(input: string, defaultPort = WATCH_SYNC_DEFAULT_PORT): WatchAddress | null {
+  let raw = String(input ?? '').trim();
+  if (!raw) return null;
+  raw = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+  const match = /^([0-9.]+)(?::(\d{1,5}))?$/.exec(raw);
+  if (!match) return null;
+  const host = match[1];
+  if (!isIpv4(host)) return null;
+  const port = match[2] ? Number(match[2]) : defaultPort;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+  return { host, port };
+}
+
+/** 把地址格式化成 "host:port"，用于界面展示。 */
+export function formatWatchAddress(host: string, port: number): string {
+  return `${host}:${port}`;
 }
 
 async function deriveSyncKey(code: string): Promise<CryptoKey> {

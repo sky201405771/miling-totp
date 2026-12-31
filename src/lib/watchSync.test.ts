@@ -7,7 +7,10 @@ import {
   isPairingCode,
   mergeSyncedTokens,
   normalizePairingCode,
+  parseWatchAddress,
+  formatWatchAddress,
   toSyncTokens,
+  WATCH_SYNC_DEFAULT_PORT,
   type SyncToken,
 } from './watchSync';
 import type { Token } from './types';
@@ -213,5 +216,31 @@ describe('合并同步的令牌', () => {
     expect(same.added).toBe(0);
     expect(same.updated).toBe(0);
     expect(same.tokens[0].updatedAt).toBe(1000);
+  });
+});
+
+describe('手表地址解析', () => {
+  it('支持裸 IP、带端口与带协议的写法', () => {
+    expect(parseWatchAddress('192.168.1.23')).toEqual({ host: '192.168.1.23', port: WATCH_SYNC_DEFAULT_PORT });
+    expect(parseWatchAddress(' 192.168.1.23:47830 ')).toEqual({ host: '192.168.1.23', port: 47830 });
+    expect(parseWatchAddress('http://10.0.0.8:47820/')).toEqual({ host: '10.0.0.8', port: 47820 });
+    expect(parseWatchAddress('172.16.5.4:1')).toEqual({ host: '172.16.5.4', port: 1 });
+  });
+
+  it('拒绝空值、域名与非法地址', () => {
+    expect(parseWatchAddress('')).toBeNull();
+    expect(parseWatchAddress('   ')).toBeNull();
+    expect(parseWatchAddress('watch.local')).toBeNull();
+    expect(parseWatchAddress('192.168.1')).toBeNull();
+    expect(parseWatchAddress('192.168.1.256')).toBeNull();
+    expect(parseWatchAddress('192.168.1.23:0')).toBeNull();
+    expect(parseWatchAddress('192.168.1.23:70000')).toBeNull();
+    expect(parseWatchAddress('192.168.1.23:abc')).toBeNull();
+    expect(parseWatchAddress('https://192.168.1.23:47820')).toEqual({ host: '192.168.1.23', port: 47820 });
+    expect(parseWatchAddress('ftp://192.168.1.23')).toBeNull();
+  });
+
+  it('格式化地址', () => {
+    expect(formatWatchAddress('192.168.1.23', 47820)).toBe('192.168.1.23:47820');
   });
 });

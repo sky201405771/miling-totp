@@ -166,7 +166,7 @@ export function Settings({
                 </span>
                 <div className="settings-row__text">
                   <strong>同步到手表</strong>
-                  <span>用 8 位配对码加密，发送到 Wear OS 手表</span>
+                  <span>用 8 位配对码加密，经同一 Wi-Fi 发送到手表</span>
                 </div>
                 <button type="button" className="btn btn--soft btn--sm" onClick={onSyncWatch}>
                   同步
@@ -276,7 +276,7 @@ export function Settings({
                 算法，以及 6 位和 8 位验证码。
               </p>
               <span className="about-card__meta">
-                版本 1.1.0 · 作者：sky小羲
+                版本 1.2.0 · 作者：sky小羲
                 <br />
                 AES-256-GCM · PBKDF2 310,000 次
               </span>
