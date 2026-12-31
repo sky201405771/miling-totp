@@ -2,6 +2,8 @@
 
 > 作者：sky小羲
 
+**直接下载安装包**：[GitHub Releases · v1.1.0](https://github.com/sky201405771/miling-totp/releases/tag/v1.1.0)（Windows / Android 手机 / Wear OS 手表 / PWA）
+
 一个**完全离线**的两步验证（TOTP）生成器，同一套界面同时提供 **Android 手机版**、**圆屏 Wear OS 手表版**、**Windows 桌面版**和 **PWA 网页版**。所有令牌只保存在本机，应用不发起任何网络请求（手机与手表间的一次性同步使用 Google Play 服务的设备通道，且内容先用配对码加密）。
 
 - 算法：TOTP（RFC 6238）/ HOTP，支持 SHA-1、SHA-256、SHA-512，6 位与 8 位验证码，30 / 60 秒周期
