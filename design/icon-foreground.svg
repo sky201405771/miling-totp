@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="130" y1="60" x2="900" y2="980" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#195a4d"/>
+      <stop offset="0.42" stop-color="#10343a"/>
+      <stop offset="1" stop-color="#070f1b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="760" cy="180" r="700" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7af3d0" stop-opacity="0.32"/>
+      <stop offset="0.55" stop-color="#42bfe0" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#42bfe0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="280" y1="170" x2="800" y2="860" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b4fde4"/>
+      <stop offset="0.45" stop-color="#68eac0"/>
+      <stop offset="1" stop-color="#3bb8ef"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="26" stdDeviation="26" flood-color="#000000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <circle cx="512" cy="512" r="286" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="88"/>
+    <circle cx="512" cy="512" r="286" fill="none" stroke="url(#ring)" stroke-width="88" stroke-linecap="round" stroke-dasharray="1412 386" transform="rotate(-58 512 512)"/>
+    <circle cx="512" cy="452" r="72" fill="#f2fff9"/>
+    <rect x="476" y="488" width="72" height="202" rx="36" fill="#f2fff9"/>
+  </g>
+</svg>

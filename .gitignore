@@ -1,0 +1,16 @@
+node_modules/
+dist/
+release/
+.pack-win/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/
+*.log
+
+# 发布密钥与本地配置，不纳入版本库
+android/keystore/
+android/keystore.properties
+*.jks
+*.keystore
